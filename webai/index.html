@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WebAi</title>
+<meta name="claude:search" content="WebAi is a red and white AI chat app. Chat with an assistant, switch models, and have replies read aloud.">
+<style>
+:root{color-scheme:light;--red:#c8102e;--ink:#22161a;--mut:#75666a;--soft:#fdf0f2;--line:#efd5da}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 system-ui,sans-serif;height:100vh;height:100dvh}
+header{background:var(--red);color:#fff;padding:12px 14px;display:flex;gap:8px;align-items:center}
+h1{font-size:19px;margin:0;flex:1}
+#app,#auth{max-width:720px;margin:auto;height:100%;display:flex;flex-direction:column}
+#auth{justify-content:center;padding:24px;gap:10px;max-width:380px}
+#auth h1{flex:none;color:var(--red);font-size:30px}
+input{width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+button{border:1px solid var(--red);border-radius:10px;padding:10px 14px;background:var(--red);color:#fff;font:inherit}
+.alt{background:#fff;color:var(--red)}
+#log{flex:1;overflow-y:auto;padding:8px 14px}
+.m{background:var(--soft);border-radius:16px;padding:10px 14px;margin:8px 0;width:fit-content;max-width:90%;overflow-wrap:anywhere}
+.u{margin-left:auto;background:var(--red);color:#fff}
+.acts{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.acts a{color:var(--red)}
+small{display:block;color:var(--mut)}
+.bar{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+dialog{border:0;border-radius:16px;width:min(92vw,360px);padding:18px;color:var(--ink)}
+dialog::backdrop{background:#0006}
+dialog h2{margin:0;color:var(--red)}
+dialog label{display:block;margin:12px 0}
+dialog input[type=checkbox]{width:auto}
+dialog button{width:100%;margin-top:8px}
+#err{color:var(--red);min-height:1.5em;margin:0}
+body{background:linear-gradient(160deg,#c8102e 0,#7d0a1d 100%)}
+#app{background:#fff;box-shadow:0 0 50px #0005}
+#auth{justify-content:safe center;height:auto;min-height:92%;margin:4% auto;width:92%;background:#fff;border-radius:24px;box-shadow:0 20px 60px #0006;overflow:auto}
+#auth h1{font-size:46px;letter-spacing:-2px;margin:0}
+header h1{font-weight:800;letter-spacing:-.5px}
+header{background:linear-gradient(90deg,#c8102e,#9b0c23)}
+input,button,select{min-height:46px}
+button{font-weight:600}
+.link{border:0;background:none;color:var(--red)}
+select{border:0;border-radius:10px;padding:0 8px;font:inherit;background:#fff;color:var(--red);max-width:40%}
+.m{box-shadow:0 2px 8px #7d0a1d1a}
+.bar input,.bar button{border-radius:24px}
+#warn{position:fixed;bottom:0;left:0;right:0;background:#fff;color:#c8102e;padding:14px;text-align:center;font-weight:600;border-top:3px solid #c8102e}
+.m,.chips button{animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.wait::after{content:' ●●●';letter-spacing:3px;color:var(--red);animation:blink 1s infinite alternate}
+@keyframes blink{to{opacity:.2}}
+button:active{transform:scale(.95)}
+dialog[open]{animation:pop .2s ease-out}
+dialog textarea,dialog select{width:100%;max-width:none;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 14px;flex:none}
+.chips button{white-space:nowrap;background:var(--soft);color:var(--red);min-height:36px;padding:4px 12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<section id="auth">
+  <h1>WebAi</h1>
+  <p id="sub">Create your account to get started.</p>
+  <input id="email" type="email" placeholder="Email address" autocomplete="email">
+  <input id="pass" type="password" placeholder="New app password (6+ characters)">
+  <p id="err" role="alert"></p>
+  <button id="go">Create account</button>
+  <button id="swap" class="link">I already have an account</button>
+  <button id="skip" class="alt">Skip for now</button>
+  <small>Accounts are saved only on this device.</small>
+</section>
+<section id="app" hidden>
+  <header><h1>WebAi</h1><select id="model" aria-label="Model"><option value="default">WebAi Standard</option><option value="complex">WebAi Deep</option></select><button id="open" class="alt">Settings</button></header>
+  <main id="log" aria-live="polite"></main>
+  <div class="chips"><button>Tell me a joke</button><button>Quiz me</button><button>Help me study</button><button>Story idea</button></div>
+  <div class="bar"><input id="q" placeholder="Message WebAi" enterkeyhint="send"><button id="send">Send</button><button id="stop" class="alt" hidden>Stop</button></div>
+</section>
+<dialog id="set">
+  <h2>Settings</h2>
+  <small id="who"></small>
+  <label>Your name<input id="name"></label>
+  <label>Send answers to this email<input id="mail" type="email"></label>
+  <label>Personality<select id="persona"><option>Friendly</option><option>Professional</option><option>Funny</option><option>Teacher</option><option>Hype coach</option><option>Custom</option></select></label>
+  <label>Custom personality<textarea id="custom" rows="3" maxlength="500" placeholder="Used when Custom is picked"></textarea></label>
+  <label><input id="talk" type="checkbox"> Read replies aloud</label>
+  <label><input id="short" type="checkbox"> Short answers</label>
+  <button id="save">Save</button>
+  <button id="wipe" class="alt">Clear chat</button>
+  <button id="out" class="alt">Log out</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const mem={};
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);if(v)return JSON.parse(v)}catch(e){}return k in mem?mem[k]:d},
+  set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let user=null;
+const users=()=>store.get('wa-users',{});
+const saveUser=()=>{if(user.guest)return;const all=users();all[user.email]=user;store.set('wa-users',all)};
+async function hash(s){
+  if(window.crypto&&crypto.subtle){
+    const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return 'x'+h;
+}
+async function enter(isNew){
+  const email=$('email').value.trim().toLowerCase(),pass=$('pass').value;
+  if(!/^\S+@\S+\.\S+$/.test(email)||pass.length<6)return $('err').textContent='Enter a valid email and a password of 6+ characters.';
+  const h=await hash(email+pass),found=users()[email];
+  if(isNew&&found)return $('err').textContent='That account exists. Tap Log in.';
+  if(!isNew&&(!found||found.h!==h))return $('err').textContent='Wrong email or password, or no account yet.';
+  user=found||{email,h,name:'',mail:email,short:false,chat:[]};
+  saveUser();$('pass').value='';$('err').textContent='';
+  show();
+}
+function show(){$('auth').hidden=true;$('app').hidden=false;render()}
+function action(box,label,url,fn){
+  const a=document.createElement('a');a.textContent=label;a.href=url||'#';
+  if(fn)a.onclick=e=>{e.preventDefault();fn(a)};else{a.target='_blank';a.rel='noopener'}
+  box.append(a);
+}
+function bubble(m){
+  const d=document.createElement('div');d.className='m'+(m.me?' u':'');d.textContent=m.text;
+  if(m.q){
+    if(m.source){const s=document.createElement('small');s.textContent=m.source;d.append(s)}
+    const a=document.createElement('div');a.className='acts';d.append(a);
+    action(a,'Speak','',()=>speak(m.text));
+    action(a,'Try again','',()=>{$('q').value=m.q;send()});
+    (m.sources||[]).forEach(x=>action(a,x.title||'Source',x.url));
+    
+    action(a,'Email this','mailto:'+encodeURIComponent(user.mail)+'?subject='+encodeURIComponent(m.q)+'&body='+encodeURIComponent(m.text+'\n\n'+(m.url||'')));
+    action(a,'Copy','',el=>{if(navigator.clipboard)navigator.clipboard.writeText(m.text).then(()=>el.textContent='Copied',()=>el.textContent='Copy blocked')});
+  }
+  $('log').append(d);d.scrollIntoView();return d;
+}
+function render(){
+  $('log').textContent='';
+  bubble({text:'Hi'+(user.name?' '+user.name:'')+'! What would you like to talk about?'});
+  user.chat.forEach(bubble);
+}
+const ai=window.claude?window.claude.use('sample'):Promise.resolve(null);
+let ctl;
+function speak(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}
+async function send(){
+  const q=$('q').value.trim();if(!q||$('send').disabled)return;
+  $('q').value='';$('send').disabled=true;
+  const who=user,me={me:true,text:q};bubble(me);
+  const wait=bubble({text:'Thinking'});wait.classList.add('wait');
+  ctl=new AbortController();$('send').hidden=true;$('stop').hidden=false;
+  let text='',ok=false,sources=[];
+  try{
+    const sample=await ai;
+    if(!sample)throw {code:'none'};
+    const turns=who.chat.filter(m=>!m.failed).slice(-12).map(m=>({role:m.me?'user':'assistant',content:m.text}));
+    const style=who.persona==='Custom'&&who.custom?who.custom:'Be '+(who.persona&&who.persona!=='Custom'?who.persona.toLowerCase():'friendly')+'.';
+    const rules='You are WebAi, a chat assistant powered by Claude. Reply in plain text. Personality: '+style+(who.short?' Keep it to two sentences.':'');
+    const res=await sample([{role:'user',content:rules},{role:'assistant',content:'OK.'},...turns,{role:'user',content:q}],
+      {modelTier:$('model').value,cache:false,webSearch:true,signal:ctl.signal,onText:x=>{wait.classList.remove('wait');wait.textContent=x.text}});
+    text=res.text;sources=(res.sources||[]).filter(x=>/^https?:/.test(x.url)).slice(0,4);ok=true;
+  }catch(e){
+    text=ctl.signal.aborted?'Stopped.':e.code==='rate_limited'?'Too many messages right now. Wait a minute and try again.':e.code==='none'||e.code==='not_granted'?'AI is not available here. Open WebAi from its link while signed in and allow access.':'That reply failed. Please try again.';
+  }
+  $('send').disabled=false;$('send').hidden=false;$('stop').hidden=true;
+  wait.remove();if(user!==who)return;
+  const m=ok?{q,text,sources}:{text,failed:true};bubble(m);
+  if(ok){user.chat=[...user.chat,me,m].slice(-40);saveUser();if(user.talk)speak(text)}
+}
+let making=true;
+$('go').onclick=()=>enter(making);
+$('swap').onclick=()=>{making=!making;$('err').textContent='';
+  $('sub').textContent=making?'Create your account to get started.':'Welcome back.';
+  $('go').textContent=making?'Create account':'Log in';
+  $('pass').placeholder=making?'New app password (6+ characters)':'App password';
+  $('swap').textContent=making?'I already have an account':'Create a new account'};
+$('skip').onclick=()=>{user={guest:true,email:'Guest (chat is not saved)',name:'',mail:'',short:false,chat:[]};show()};
+$('pass').onkeydown=e=>{if(e.key==='Enter')enter(making)};
+$('send').onclick=send;
+$('stop').onclick=()=>ctl&&ctl.abort();
+document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{if($('send').disabled)return;$('q').value=b.textContent;send()});
+$('q').onkeydown=e=>{if(e.key==='Enter')send()};
+$('open').onclick=()=>{$('who').textContent=user.email;$('name').value=user.name;$('mail').value=user.mail;$('short').checked=user.short;$('talk').checked=!!user.talk;$('persona').value=user.persona||'Friendly';$('custom').value=user.custom||'';$('set').showModal()};
+$('save').onclick=()=>{user.name=$('name').value.trim();user.mail=$('mail').value.trim()||(user.guest?'':user.email);user.short=$('short').checked;user.talk=$('talk').checked;user.persona=$('persona').value;user.custom=$('custom').value.trim();saveUser();$('set').close();render()};
+$('wipe').onclick=()=>{user.chat=[];saveUser();$('set').close();render()};
+$('out').onclick=()=>{user=null;$('set').close();$('app').hidden=true;$('auth').hidden=false};
+</script>
+</body>
+</html>
